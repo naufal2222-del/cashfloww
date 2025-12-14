@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cashflow - Catatan Keuangan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2rem;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .summary div {
+      padding: 1rem;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .income { background: #dcfce7; }
+    .expense { background: #fee2e2; }
+    .balance { background: #e0f2fe; }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      align-items: end;
+    }
+
+    input, select, button {
+      padding: 0.7rem;
+      border-radius: 8px;
+      border: 1px solid #cbd5f5;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      padding: 0.8rem;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+    }
+
+    .type-income { color: green; font-weight: 600; }
+    .type-expense { color: red; font-weight: 600; }
+
+  </style>
+</head>
+<body>
+
+  <h1>💰 Cashflow</h1>
+
+  <div class="container">
+
+    <!-- RINGKASAN -->
+    <div class="card summary">
+      <div class="income">
+        <h3>Pemasukan</h3>
+        <p id="totalIncome">Rp 0</p>
+      </div>
+      <div class="expense">
+        <h3>Pengeluaran</h3>
+        <p id="totalExpense">Rp 0</p>
+      </div>
+      <div class="balance">
+        <h3>Sisa Saldo</h3>
+        <p id="balance">Rp 0</p>
+      </div>
+    </div>
+
+    <!-- FORM INPUT -->
+    <div class="card">
+      <h3>Input Transaksi</h3>
+      <form id="transactionForm">
+        <input type="date" id="date" required />
+        <input type="text" id="description" placeholder="Keterangan" required />
+        <select id="type" required>
+          <option value="income">Pemasukan</option>
+          <option value="expense">Pengeluaran</option>
+        </select>
+        <input type="number" id="amount" placeholder="Nominal" required />
+        <button type="submit">Tambah</button>
+      </form>
+    </div>
+
+    <!-- TABEL TRANSAKSI -->
+    <div class="card">
+      <h3>Catatan Transaksi</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Keterangan</th>
+            <th>Jenis</th>
+            <th>Nominal</th>
+          </tr>
+        </thead>
+        <tbody id="transactionTable"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    let transactions = JSON.parse(localStorage.getItem('cashflowData')) || [];
+
+    const form = document.getElementById('transactionForm');
+    const table = document.getElementById('transactionTable');
+    const totalIncomeEl = document.getElementById('totalIncome');
+    const totalExpenseEl = document.getElementById('totalExpense');
+    const balanceEl = document.getElementById('balance');
+
+    function formatRupiah(number) {
+      return 'Rp ' + number.toLocaleString('id-ID');
+    }
+
+    function render() {
+      table.innerHTML = '';
+      let totalIncome = 0;
+      let totalExpense = 0;
+
+      transactions.forEach(tx => {
+        if (tx.type === 'income') totalIncome += tx.amount;
+        else totalExpense += tx.amount;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${tx.date}</td>
+          <td>${tx.description}</td>
+          <td class="${tx.type === 'income' ? 'type-income' : 'type-expense'}">
+            ${tx.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
+          </td>
+          <td>${formatRupiah(tx.amount)}</td>
+        `;
+        table.appendChild(row);
+      });
+
+      totalIncomeEl.textContent = formatRupiah(totalIncome);
+      totalExpenseEl.textContent = formatRupiah(totalExpense);
+      balanceEl.textContent = formatRupiah(totalIncome - totalExpense);
+
+      localStorage.setItem('cashflowData', JSON.stringify(transactions));
+    }
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const transaction = {
+        date: date.value,
+        description: description.value,
+        type: type.value,
+        amount: Number(amount.value)
+      };
+
+      transactions.push(transaction);
+      form.reset();
+      render();
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
